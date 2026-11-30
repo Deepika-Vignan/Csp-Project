@@ -10,7 +10,7 @@ import {
 import type { Issue } from "@/lib/types";
 import { DashboardShell, PageHeader, StatCard } from "@/components/DashboardShell";
 import { Spinner } from "@/components/Feedback";
-import { VerticalBarChart, HorizontalBarChart, DonutChart } from "@/components/Charts";
+import { VerticalBarChart, HorizontalBarChart, DonutChart, ScatterDotPlot } from "@/components/Charts";
 
 const STATUS_COLORS: Record<string, string> = {
   "Submitted": "#64748b",
@@ -113,7 +113,7 @@ export function AdminStatsPage() {
               <h2 className="text-base font-semibold text-slate-800">Reports by category</h2>
             </div>
             <p className="mb-4 text-xs text-slate-400">Number of reports submitted in each issue category.</p>
-            <VerticalBarChart data={categoryData} height={300} color={CATEGORY_COLOR} />
+            <ScatterDotPlot data={categoryData} height={340} color={CATEGORY_COLOR} />
           </div>
 
           {/* Locality analysis */}

@@ -10,6 +10,151 @@ interface BarDatum {
 
 const DEFAULT_BLUE = "#1d4ed8";
 
+/** Scatter-style dot plot: one point per category on a numbered y-axis.
+ *  Points are never connected. Category labels are wrapped/truncated to fit.
+ *  Uses a pixel-coordinate SVG (not a 100-unit viewBox) so text stays legible. */
+export function ScatterDotPlot({
+  data,
+  height = 320,
+  color = DEFAULT_BLUE,
+}: {
+  data: BarDatum[];
+  height?: number;
+  color?: string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+
+  const maxVal = niceMax(Math.max(1, ...data.map((d) => d.value)));
+  const ticks = 4;
+  const tickValues = Array.from({ length: ticks + 1 }, (_, i) => Math.round((maxVal / ticks) * i));
+
+  // Layout in real pixels. Width is responsive via viewBox + preserveAspectRatio.
+  const width = 760;
+  const padLeft = 44;
+  const padRight = 20;
+  const padTop = 16;
+  const labelArea = 70;        // space for two-line x labels
+  const padBottom = labelArea + 8;
+  const innerW = width - padLeft - padRight;
+  const innerH = height - padTop - padBottom;
+
+  const n = data.length;
+  const slot = n > 0 ? innerW / n : innerW;
+  const dotR = 6;
+
+  const empty = n === 0 || data.every((d) => d.value === 0);
+
+  if (empty) {
+    return (
+      <div className="flex items-center justify-center rounded-lg bg-slate-50 text-sm text-slate-400" style={{ height }}>
+        No data to display
+      </div>
+    );
+  }
+
+  const cx = (i: number) => padLeft + slot * i + slot / 2;
+  const cy = (v: number) => padTop + innerH - (v / maxVal) * innerH;
+
+  // Wrap a category label into at most 2 lines, truncating the tail.
+  function wrapLabel(label: string): [string, string] {
+    const max = 16;
+    const words = label.split(" ");
+    let line1 = "";
+    let line2 = "";
+    for (const w of words) {
+      if ((line1 + " " + w).trim().length <= max) {
+        line1 = (line1 + " " + w).trim();
+      } else if ((line2 + " " + w).trim().length <= max) {
+        line2 = (line2 + " " + w).trim();
+      } else {
+        if (line2.length === 0) line2 = w.slice(0, max - 1) + "…";
+        else line2 = line2.slice(0, max - 1) + "…";
+        break;
+      }
+    }
+    return [line1, line2];
+  }
+
+  return (
+    <div className="relative w-full overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full"
+        style={{ minWidth: 320, height: "auto", maxHeight: height }}
+        onMouseLeave={() => setHover(null)}
+      >
+        {/* gridlines + y tick labels */}
+        {tickValues.map((t, i) => {
+          const y = cy(t);
+          return (
+            <g key={i}>
+              <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#e2e8f0" strokeWidth={1} />
+              <text x={padLeft - 8} y={y + 4} textAnchor="end" fontSize={11} fill="#64748b">{t}</text>
+            </g>
+          );
+        })}
+        {/* baseline (x-axis) */}
+        <line x1={padLeft} y1={padTop + innerH} x2={width - padRight} y2={padTop + innerH} stroke="#cbd5e1" strokeWidth={1} />
+        {/* y-axis caption */}
+        <text
+          x={-(padTop + innerH / 2)}
+          y={14}
+          transform="rotate(-90)"
+          textAnchor="middle"
+          fontSize={11}
+          fontWeight={600}
+          fill="#475569"
+        >
+          Number of reports
+        </text>
+
+        {/* dots + labels */}
+        {data.map((d, i) => {
+          const x = cx(i);
+          const y = cy(d.value);
+          const [l1, l2] = wrapLabel(d.label);
+          const isHover = hover === i;
+          return (
+            <g key={d.label} onMouseEnter={() => setHover(i)}>
+              {/* invisible larger hit area for hover */}
+              <rect x={x - slot / 2} y={padTop} width={slot} height={innerH + labelArea} fill="transparent" />
+              {/* vertical guide line on hover */}
+              {isHover && (
+                <line x1={x} y1={padTop} x2={x} y2={padTop + innerH} stroke={color} strokeWidth={1} strokeDasharray="3 3" opacity={0.4} />
+              )}
+              {/* dot */}
+              <circle
+                cx={x} cy={y} r={dotR}
+                fill={d.color ?? color}
+                stroke="#fff" strokeWidth={2}
+                style={{ transition: "r 0.15s", filter: isHover ? "drop-shadow(0 1px 3px rgba(0,0,0,0.25))" : undefined }}
+              />
+              {/* value label above dot */}
+              <text x={x} y={y - dotR - 4} textAnchor="middle" fontSize={11} fontWeight={600} fill="#334155">
+                {d.value}
+              </text>
+              {/* wrapped category labels */}
+              <text x={x} y={padTop + innerH + 16} textAnchor="middle" fontSize={11} fill="#475569">{l1}</text>
+              {l2 && <text x={x} y={padTop + innerH + 30} textAnchor="middle" fontSize={11} fill="#475569">{l2}</text>}
+            </g>
+          );
+        })}
+      </svg>
+
+      {hover !== null && (
+        <div
+          className="pointer-events-none absolute z-10 rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg"
+          style={{ left: "50%", top: 4, transform: "translateX(-50%)" }}
+        >
+          <div className="font-semibold">{data[hover].label}</div>
+          <div>{data[hover].value} report{data[hover].value === 1 ? "" : "s"}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function niceMax(max: number): number {
   if (max <= 0) return 5;
   const pow = Math.pow(10, Math.floor(Math.log10(max)));
