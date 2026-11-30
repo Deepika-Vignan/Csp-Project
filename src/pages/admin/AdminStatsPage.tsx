@@ -102,7 +102,7 @@ export function AdminStatsPage() {
                 <h2 className="text-base font-semibold text-slate-800">Reports by severity</h2>
               </div>
               <p className="mb-4 text-xs text-slate-400">Comparison of Low, Medium, High and Critical reports.</p>
-              <VerticalBarChart data={severityData} height={260} color={CATEGORY_COLOR} />
+              <VerticalBarChart data={severityData} height={300} color={CATEGORY_COLOR} />
             </div>
           </div>
 

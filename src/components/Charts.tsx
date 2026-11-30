@@ -167,10 +167,11 @@ function niceMax(max: number): number {
   return Math.max(step * pow, 5);
 }
 
-/** Vertical bar chart with gridlines, axis labels and hover tooltips. */
+/** Vertical bar chart with gridlines, axis labels and hover tooltips.
+ *  Uses a pixel-coordinate SVG so axis text stays crisp and undistorted. */
 export function VerticalBarChart({
   data,
-  height = 260,
+  height = 280,
   color = DEFAULT_BLUE,
 }: {
   data: BarDatum[];
@@ -178,21 +179,27 @@ export function VerticalBarChart({
   color?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+
   const maxVal = niceMax(Math.max(1, ...data.map((d) => d.value)));
-  const ticks = 4;
-  const tickValues = Array.from({ length: ticks + 1 }, (_, i) => Math.round((maxVal / ticks) * i));
+  const ticks = maxVal;
+  const tickValues = Array.from({ length: ticks + 1 }, (_, i) => i);
 
-  const padLeft = 36;
-  const padRight = 12;
-  const padTop = 12;
-  const padBottom = 64;
-  const innerW = 100 - padLeft - padRight;
+  // Pixel-coordinate layout for legible text.
+  const width = 520;
+  const padLeft = 48;
+  const padRight = 24;
+  const padTop = 22;
+  const labelArea = 34;
+  const padBottom = labelArea + 10;
+  const innerW = width - padLeft - padRight;
   const innerH = height - padTop - padBottom;
-  const barGap = 6;
-  const barW = data.length > 0 ? (innerW / data.length) - barGap : 0;
-  const empty = data.every((d) => d.value === 0);
 
-  if (data.length === 0 || empty) {
+  const n = data.length;
+  const slot = n > 0 ? innerW / n : innerW;
+  const barW = Math.min(slot * 0.55, 70);
+  const empty = n === 0 || data.every((d) => d.value === 0);
+
+  if (empty) {
     return (
       <div className="flex items-center justify-center rounded-lg bg-slate-50 text-sm text-slate-400" style={{ height }}>
         No data to display
@@ -200,52 +207,82 @@ export function VerticalBarChart({
     );
   }
 
+  const barX = (i: number) => padLeft + slot * i + (slot - barW) / 2;
+  const barTop = (v: number) => padTop + innerH - (v / maxVal) * innerH;
+
   return (
-    <div className="relative w-full">
-      <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" className="w-full" style={{ height }}>
-        {/* gridlines + y ticks */}
-        {tickValues.map((t, i) => {
-          const y = padTop + innerH - (t / maxVal) * innerH;
+    <div className="relative w-full overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full"
+        style={{ minWidth: 300, height: "auto", maxHeight: height }}
+        onMouseLeave={() => setHover(null)}
+      >
+        {/* gridlines + y tick labels (integers) */}
+        {tickValues.map((t) => {
+          const y = barTop(t);
           return (
-            <g key={i}>
-              <line x1={padLeft} y1={y} x2={100 - padRight} y2={y} stroke="#e2e8f0" strokeWidth={0.3} />
-              <text x={padLeft - 4} y={y + 1.2} textAnchor="end" fontSize={3.4} fill="#64748b">{t}</text>
+            <g key={t}>
+              <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#e2e8f0" strokeWidth={1} />
+              <text x={padLeft - 10} y={y + 4} textAnchor="end" fontSize={13} fill="#64748b">{t}</text>
             </g>
           );
         })}
-        {/* bars */}
+        {/* baseline */}
+        <line x1={padLeft} y1={padTop + innerH} x2={width - padRight} y2={padTop + innerH} stroke="#cbd5e1" strokeWidth={1.2} />
+        {/* y-axis caption */}
+        <text
+          x={-(padTop + innerH / 2)}
+          y={16}
+          transform="rotate(-90)"
+          textAnchor="middle"
+          fontSize={13}
+          fontWeight={600}
+          fill="#475569"
+        >
+          Number of reports
+        </text>
+
+        {/* bars + horizontal labels + value labels */}
         {data.map((d, i) => {
+          const x = barX(i);
+          const y = barTop(d.value);
           const h = (d.value / maxVal) * innerH;
-          const x = padLeft + i * (barW + barGap) + barGap / 2;
-          const y = padTop + innerH - h;
           const isHover = hover === i;
+          const cx = x + barW / 2;
           return (
-            <g key={d.label} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+            <g key={d.label} onMouseEnter={() => setHover(i)}>
+              {/* hover hit area */}
+              <rect x={padLeft + slot * i} y={padTop} width={slot} height={innerH + labelArea} fill="transparent" />
+              {/* bar */}
               <rect
-                x={x} y={y} width={barW} height={Math.max(h, 0.4)}
-                rx={1} fill={d.color ?? color} opacity={isHover ? 0.85 : 1}
+                x={x} y={y} width={barW} height={Math.max(h, 0)}
+                rx={4} fill={d.color ?? color}
+                opacity={isHover ? 0.85 : 1}
                 style={{ transition: "opacity 0.15s" }}
               />
-              {d.value > 0 && (
-                <text x={x + barW / 2} y={y - 1.4} textAnchor="middle" fontSize={3.2} fontWeight={600} fill="#334155">
-                  {d.value}
-                </text>
+              {/* zero-value marker so an empty severity is still visible */}
+              {d.value === 0 && (
+                <line x1={x} y1={padTop + innerH} x2={x + barW} y2={padTop + innerH} stroke={d.color ?? color} strokeWidth={3} />
               )}
-              <text
-                x={x + barW / 2} y={padTop + innerH + 5}
-                textAnchor="end" fontSize={3} fill="#475569"
-                transform={`rotate(-32, ${x + barW / 2}, ${padTop + innerH + 5})`}
-              >
-                {d.label.length > 22 ? d.label.slice(0, 20) + "…" : d.label}
+              {/* exact count above bar */}
+              <text x={cx} y={y - 6} textAnchor="middle" fontSize={13} fontWeight={600} fill="#334155">
+                {d.value}
+              </text>
+              {/* horizontal x-axis label */}
+              <text x={cx} y={padTop + innerH + 22} textAnchor="middle" fontSize={13} fill="#475569">
+                {d.label}
               </text>
             </g>
           );
         })}
       </svg>
+
       {hover !== null && (
         <div
           className="pointer-events-none absolute z-10 rounded-md bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg"
-          style={{ left: "50%", top: 0, transform: "translateX(-50%)" }}
+          style={{ left: "50%", top: 4, transform: "translateX(-50%)" }}
         >
           <div className="font-semibold">{data[hover].label}</div>
           <div>{data[hover].value} report{data[hover].value === 1 ? "" : "s"}</div>
