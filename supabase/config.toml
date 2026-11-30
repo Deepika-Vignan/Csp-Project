@@ -1,0 +1,5 @@
+[functions.moderator-setup]
+verify_jwt = false
+
+[functions.admin-management]
+verify_jwt = true

@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ci-primary: #1d4ed8;
+  --ci-primary-dark: #1e3a8a;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .ci-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .ci-btn-primary {
+    @apply ci-btn bg-blue-700 text-white hover:bg-blue-800 focus:ring-blue-500 shadow-sm;
+  }
+  .ci-btn-secondary {
+    @apply ci-btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus:ring-slate-400;
+  }
+  .ci-btn-danger {
+    @apply ci-btn bg-red-600 text-white hover:bg-red-700 focus:ring-red-400;
+  }
+  .ci-btn-ghost {
+    @apply ci-btn text-slate-600 hover:bg-slate-100;
+  }
+  .ci-input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200;
+  }
+  .ci-label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
+  .ci-card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+  }
+  .ci-badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }

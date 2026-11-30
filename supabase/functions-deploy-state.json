@@ -1,0 +1,13 @@
+{
+  "projectId": "73285414",
+  "functions": {
+    "admin-management": {
+      "hasChanged": false,
+      "hash": "50eb93698adde9647055af185bd2ea70f365c369e4d570f593756b234f19f451"
+    },
+    "moderator-setup": {
+      "hasChanged": false,
+      "hash": "71077fbccacd18b3bc3b976b64d9d67f1fd3213c6e538a0d31eb13d7acf9c7cb"
+    }
+  }
+}
